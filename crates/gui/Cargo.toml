@@ -1,0 +1,18 @@
+[package]
+name = "anistream-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+description.workspace = true
+
+[[bin]]
+name = "anistream-gui"
+path = "src/main.rs"
+
+[dependencies]
+anistream-core.workspace = true
+anyhow.workspace = true
+eframe.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "time"] }

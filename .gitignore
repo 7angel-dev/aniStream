@@ -1,0 +1,14 @@
+/target
+target/
+dist/
+.DS_Store
+*.log
+*.torrent
+.env
+config.toml
+history.json
+library.json
+tokens.json
+mal_tokens.json
+ru_titles_cache.json
+arts/

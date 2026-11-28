@@ -1,0 +1,145 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target_label: macos
+          - os: windows-latest
+            target_label: windows
+          - os: ubuntu-latest
+            target_label: linux
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install Linux GUI system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libx11-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libxcursor-dev \
+            libxrandr-dev \
+            libxi-dev \
+            libgl1-mesa-dev
+
+      - name: Generate Windows icon asset
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python scripts/generate_icons.py --ico assets/icon.ico
+
+      - name: Run workspace clippy & tests
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+
+      - name: Build release binaries
+        run: cargo build --release --workspace
+
+      - name: Package release archive (macOS arm64)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          REF_LABEL="${GITHUB_REF_NAME//\//-}"
+          chmod +x scripts/build_macos_app.sh
+          ./scripts/build_macos_app.sh --skip-build
+          mkdir -p dist/macos-stage
+          cp -R dist/AniStream.app dist/macos-stage/AniStream.app
+          cp LICENSE dist/macos-stage/LICENSE
+          ditto -c -k --sequesterRsrc dist/macos-stage "dist/AniStream-${REF_LABEL}-macos-arm64.zip"
+          rm -rf dist/AniStream.app dist/macos-stage
+
+      - name: Package release archive (Windows x86_64)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $refLabel = $env:GITHUB_REF_NAME -replace '/', '-'
+          New-Item -ItemType Directory -Force -Path dist/win-stage | Out-Null
+          Copy-Item target/release/anistream-gui.exe dist/win-stage/anistream-gui.exe
+          Copy-Item target/release/anistream.exe dist/win-stage/anistream-cli.exe
+          Copy-Item LICENSE dist/win-stage/LICENSE
+          Compress-Archive -Path dist/win-stage/* -DestinationPath "dist/AniStream-$refLabel-windows-x86_64.zip" -Force
+          Remove-Item -Recurse -Force dist/win-stage
+
+      - name: Package release archive (Linux x86_64)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          REF_LABEL="${GITHUB_REF_NAME//\//-}"
+          mkdir -p dist/linux-stage
+          cp target/release/anistream-gui dist/linux-stage/anistream-gui
+          cp target/release/anistream dist/linux-stage/anistream-cli
+          cp LICENSE dist/linux-stage/LICENSE
+          tar -czf "dist/AniStream-${REF_LABEL}-linux-x86_64.tar.gz" -C dist/linux-stage anistream-gui anistream-cli LICENSE
+          rm -rf dist/linux-stage
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: anistream-${{ matrix.target_label }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/*.zip
+            release-assets/*.tar.gz

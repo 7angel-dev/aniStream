@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/cli",
+    "crates/gui",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.88"
+authors = ["7angel"]
+license = "GPL-3.0-only"
+description = "Minimalist cross-platform BitTorrent video streamer and MyAnimeList/Shikimori tracker"
+
+[workspace.dependencies]
+anistream-core = { path = "crates/core" }
+
+# Async & networking (pure Rust TLS via rustls)
+tokio = "1.47"
+reqwest = { version = "0.13.5", default-features = false, features = [
+    "rustls",
+    "charset",
+    "http2",
+    "system-proxy",
+    "socks",
+    "query",
+    "gzip",
+] }
+roxmltree = "0.21.2"
+url = "2.5.9"
+
+# BitTorrent & platform paths (pure Rust, no OpenSSL / C bindings)
+librqbit = { version = "9.1.0", default-features = false, features = ["rust-tls", "disable-upload"] }
+directories = "6.0.0"
+
+# Data & errors
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+thiserror = "2.0.21"
+anyhow = "1.0.100"
+
+# CLI & GUI
+clap = { version = "4.5.48", features = ["derive"] }
+inquire = "0.9.5"
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
