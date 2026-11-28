@@ -45,6 +45,20 @@ Configure credentials in `SETTINGS -> TRACKER` (or via `anistream auth`):
 - **MyAnimeList (PKCE):** Create an app at [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig) (`App Type: Other`, `Redirect URL: http://localhost`), paste your `Client ID`, authorize in browser, and paste the code/redirect URL.
 - **Shikimori:** Create an app at [shikimori.one/oauth/applications/new](https://shikimori.one/oauth/applications/new) with `Redirect URI: urn:ietf:wg:oauth:2.0:oob` and scope `user_rates`, then enter your `Client ID` and `Client Secret`.
 
+## Troubleshooting
+
+### Linux (Wayland / Hyprland): `mpv` opens and closes immediately
+
+When using `vo=gpu-next` (Vulkan / `libplacebo`), Hyprland and some Wayland compositors can trigger a color-management protocol conflict (`VK_ERROR_SURFACE_LOST_KHR` / Wayland display fd error), causing `mpv` to close right after the first frame.
+
+Add `target-colorspace-hint=no` to `~/.config/mpv/mpv.conf`:
+
+```bash
+echo "target-colorspace-hint=no" >> ~/.config/mpv/mpv.conf
+```
+
+If the issue persists, switch video output to `vo=gpu` (or `vo=gpu` with `gpu-api=opengl`) in `~/.config/mpv/mpv.conf`.
+
 ## Disclaimer
 
 AniStream is strictly a client tool for the BitTorrent protocol and public tracker metadata/list APIs (`MyAnimeList` and `Shikimori`). It does not host, index, cache, or distribute any media files or copyrighted content. Users are solely responsible for complying with applicable laws in their jurisdiction.
