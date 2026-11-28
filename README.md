@@ -7,6 +7,20 @@
 
 Minimalist cross-platform BitTorrent anime video streamer and tracker client (`MyAnimeList` / `Shikimori`) built with Rust (`egui` + `librqbit`).
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/search_view.png" alt="AniStream Search View" width="850">
+  <br>
+  <sub>Search, episode &amp; track selection, and customizable Braille background art</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/tracker_list.png" alt="AniStream MyAnimeList / Shikimori Tracker List" width="850">
+  <br>
+  <sub>MyAnimeList / Shikimori tracker list with interactive scoring and episode controls</sub>
+</p>
+
 ## Features
 
 - **Direct BitTorrent Streaming:** Start watching immediately without waiting for full downloads, using `IINA` or `mpv` with live JSON IPC playback synchronization.
