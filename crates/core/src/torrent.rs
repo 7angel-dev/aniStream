@@ -804,7 +804,7 @@ async fn is_process_alive(pid: u32) -> Option<bool> {
 
     #[cfg(target_os = "linux")]
     {
-        return Some(Path::new(&format!("/proc/{pid}")).exists());
+        Some(Path::new(&format!("/proc/{pid}")).exists())
     }
 
     #[cfg(all(unix, not(target_os = "linux")))]
